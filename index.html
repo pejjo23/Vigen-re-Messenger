@@ -1,9 +1,112 @@
-package com.memorygamekids.model
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vigenère Link Privado</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background-color: #121212; color: #e0e0e0; display: flex; justify-content: center; }
+        .container { max-width: 500px; width: 100%; background: #1e1e1e; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h2 { text-align: center; color: #bb86fc; margin-bottom: 20px; }
+        label { display: block; margin-top: 15px; font-size: 0.9em; color: #a0a0a0; }
+        textarea, input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #333; border-radius: 8px; background: #2c2c2c; color: #fff; box-sizing: border-box; }
+        .buttons { display: flex; gap: 10px; margin-top: 20px; }
+        button { flex: 1; padding: 12px; cursor: pointer; border: none; border-radius: 8px; font-weight: bold; transition: 0.3s; }
+        .btn-cifrar { background: #bb86fc; color: #000; }
+        .btn-decifrar { background: #03dac6; color: #000; }
+        .btn-link { background: #333; color: #bb86fc; border: 1px solid #bb86fc; margin-top: 10px; width: 100%; }
+        button:hover { opacity: 0.8; transform: translateY(-1px); }
+        #resultado { margin-top: 20px; padding: 15px; background: #252525; border-radius: 8px; border-left: 5px solid #bb86fc; min-height: 40px; word-break: break-all; }
+        .aviso { font-size: 0.8em; color: #cf6679; margin-top: 5px; display: none; }
+    </style>
+</head>
+<body>
 
-data class Card(
-    val id: Int,
-    val imageId: Int,
-    val name: String,
-    var isFlipped: Boolean = false,
-    var isMatched: Boolean = false
-) 
+<div class="container">
+    <h2>🔐 Vigenère Messenger</h2>
+    
+    <label>Mensagem:</label>
+    <textarea id="mensagem" rows="3" placeholder="Escreva sua mensagem secreta..."></textarea>
+
+    <label>Chave Secreta:</label>
+    <input type="text" id="chave" placeholder="Ex: BANANA">
+    <p id="aviso-chave" class="aviso">Atenção: Você precisa da chave para decifrar!</p>
+
+    <div class="buttons">
+        <button class="btn-cifrar" onclick="processar(true)">Cifrar</button>
+        <button class="btn-decifrar" onclick="processar(false)">Decifrar</button>
+    </div>
+
+    <label>Resultado:</label>
+    <div id="resultado">Aguardando ação...</div>
+
+    <button id="btn-share" class="btn-link" onclick="gerarLink()" style="display:none;">🔗 Gerar Link para Enviar</button>
+</div>
+
+<script>
+    // Ao carregar a página, verifica se há mensagem na URL
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const msgUrl = urlParams.get('msg');
+        if (msgUrl) {
+            document.getElementById("mensagem").value = decodeURIComponent(msgUrl);
+            document.getElementById("resultado").innerText = "Mensagem recebida! Digite a chave e clique em Decifrar.";
+            document.getElementById("aviso-chave").style.display = "block";
+        }
+    };
+
+    function vigenere(texto, chave, cifrar = true) {
+        let resultado = "";
+        chave = chave.toUpperCase().replace(/[^A-Z]/g, "");
+        if (chave.length === 0) return "ERRO: CHAVE INVÁLIDA";
+
+        let j = 0;
+        for (let i = 0; i < texto.length; i++) {
+            let char = texto[i];
+            if (char.match(/[a-z]/i)) {
+                let isUpper = (char === char.toUpperCase());
+                let p = char.toUpperCase().charCodeAt(0) - 65;
+                let k = chave[j % chave.length].charCodeAt(0) - 65;
+                
+                let operacao = cifrar ? (p + k) % 26 : (p - k + 26) % 26;
+                let novoChar = String.fromCharCode(operacao + 65);
+                resultado += isUpper ? novoChar : novoChar.toLowerCase();
+                j++;
+            } else {
+                resultado += char;
+            }
+        }
+        return resultado;
+    }
+
+    function processar(cifrar) {
+        const txt = document.getElementById("mensagem").value;
+        const key = document.getElementById("chave").value;
+        const resDiv = document.getElementById("resultado");
+
+        if (!txt || !key) {
+            resDiv.innerText = "Preencha a mensagem e a chave!";
+            return;
+        }
+
+        const final = vigenere(txt, key, cifrar);
+        resDiv.innerText = final;
+
+        // Mostrar botão de compartilhar apenas se acabou de cifrar
+        if (cifrar) {
+            document.getElementById("btn-share").style.display = "block";
+        }
+    }
+
+    function gerarLink() {
+        const textoCifrado = document.getElementById("resultado").innerText;
+        const baseUrl = window.location.href.split('?')[0];
+        const linkFinal = `${baseUrl}?msg=${encodeURIComponent(textoCifrado)}`;
+
+        navigator.clipboard.writeText(linkFinal);
+        alert("Link copiado! Envie para seu amigo. Lembre-se: NÃO envie a chave pelo mesmo canal!");
+    }
+</script>
+
+</body>
+</html>
